@@ -6,7 +6,7 @@ Do these in order. Nothing here is verified against a live Fanvue account yet.
 
 Use this to test end to end with a dedicated Fanvue test account at no cost. It is **not** a launch setup: Vercel Hobby is limited to personal, non-commercial use, and serverless time limits can cut off long imports. Check the current Vercel and Neon free-tier terms before relying on them. Move to an always-on host before submitting to Fanvue.
 
-1. **Database:** create a free Neon project (neon.tech, or Vercel Marketplace), in a US region close to your Vercel functions. Copy the **direct** (non-pooled) connection string and use it as `DATABASE_URL`. The Prisma schema has no separate migration URL, and `prisma migrate deploy` can fail through Neon's pooler. Direct connections are fine at test scale; revisit pooling (a `directUrl` in the schema) before real traffic.
+1. **Database:** create a free Neon project (neon.tech, or Vercel Marketplace), in a US region close to your Vercel functions. Set two variables: `DATABASE_URL` to the **pooled** connection string (the app uses it at runtime) and `DATABASE_URL_UNPOOLED` to the **direct** one (`prisma migrate` uses it, via `directUrl` in the schema). `neon deploy` / `neon env pull` write both into `.env.local`; the Neon Vercel integration should provide the same two names. Locally, Prisma CLI commands read `.env`, not `.env.local`, so export the variables first (`set -a; . ./.env.local; set +a`).
 2. **Vercel project `bundle-audit`:** already created with Node 22.x, the production-only migration build command, and Vercel Auth on previews only (so the production URL is public for webhooks and OAuth). Confirm under Settings, Git that it is connected to `bzucker4/fanvue`; connect it if not.
 3. **Env vars (Production):** the table in step 3 below. `SUPPORT_EMAIL`, `SECURITY_EMAIL` and `APP_OWNER_NAME` are already set. Still to add: `DATABASE_URL`, `SESSION_SECRET`, `TOKEN_ENCRYPTION_KEY`, `CRON_SECRET`, the Fanvue values, and `APP_ORIGIN`.
 4. **First deploy, then `APP_ORIGIN`:** the project's `*.vercel.app` address is not known until it deploys. Deploy once, read the production URL under Domains, set `APP_ORIGIN` to it (no trailing slash), register `{APP_ORIGIN}/api/oauth/callback` in the Fanvue Developer Area, and redeploy.
@@ -29,7 +29,8 @@ Set these for **Production**. Preview/Development get separate values: their own
 
 | Variable | Value |
 | --- | --- |
-| `DATABASE_URL` | from step 1 |
+| `DATABASE_URL` | Neon pooled connection string, from step 1 |
+| `DATABASE_URL_UNPOOLED` | Neon direct connection string, from step 1. Required for `prisma migrate deploy`. |
 | `SESSION_SECRET` | `openssl rand -base64 48` |
 | `TOKEN_ENCRYPTION_KEY` | `node -e "console.log(require('crypto').randomBytes(32).toString('base64'))"` |
 | `APP_ORIGIN` | `https://your-domain` (no trailing slash). Also the only trusted Server Action origin. |

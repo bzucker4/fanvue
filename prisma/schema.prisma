@@ -4,7 +4,9 @@ generator client {
 
 datasource db {
   provider = "postgresql"
-  url      = env("DATABASE_URL")
+  url       = env("DATABASE_URL")
+  // Neon: DATABASE_URL is the pooled address; migrations need the direct one.
+  directUrl = env("DATABASE_URL_UNPOOLED")
 }
 
 /// One creator workspace. Demo and live rows never share a workspace.
